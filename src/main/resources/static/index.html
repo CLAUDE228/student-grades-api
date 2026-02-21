@@ -1,0 +1,463 @@
+﻿<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Student Grades Dashboard</title>
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Manrope:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div class="login-modal" id="loginModal">
+      <div class="login-card">
+        <h2>Connexion</h2>
+        <p>Accède au tableau de bord en utilisant un identifiant libre.</p>
+        <form id="loginForm" class="form">
+          <input name="username" placeholder="Utilisateur" required />
+          <input name="password" placeholder="Mot de passe" type="password" required />
+          <button class="btn" type="submit">Se connecter</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="app">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="brand__logo">SG</div>
+          <div>
+            <p class="brand__name">Student Grades</p>
+            <p class="brand__tag">Data Dashboard</p>
+          </div>
+        </div>
+        <nav class="nav">
+          <button class="nav__link active" data-view="overview">Accueil</button>
+          <button class="nav__link" data-view="students">Students</button>
+          <button class="nav__link" data-view="courses">Cours</button>
+          <button class="nav__link" data-view="rankings">Rang</button>
+          <button class="nav__link" data-view="stats">Statistiques</button>
+          <button class="nav__link" data-view="registration">Inscription</button>
+        </nav>
+        <div class="sidebar__footer">
+          <p class="status-title">API Status</p>
+          <div class="status-pill" id="serverStatus">Vérification...</div>
+          <button class="btn btn--ghost" id="seedData">Recharger data</button>
+          <button class="btn btn--ghost" id="migrateLegacy">Restaurer anciennes données</button>
+          <button class="btn btn--ghost" id="downloadAll">Télécharger tout</button>
+          <button class="btn btn--ghost" id="refreshAll">Rafraîchir</button>
+        </div>
+      </aside>
+
+      <main class="main">
+        <header class="topbar">
+          <div>
+            <h1 id="viewTitle">Overview</h1>
+            <p class="muted" id="viewSubtitle">Visualiser et piloter les données.</p>
+          </div>
+          <div class="topbar__actions">
+            <select id="semesterSelect" class="pill">
+              <option value="2026-S1">2026-S1</option>
+              <option value="2026-S2">2026-S2</option>
+            </select>
+            <button class="btn btn--ghost" id="createSemester">Créer semestre</button>
+          </div>
+        </header>
+
+        <section class="view active" data-view="overview">
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <p>Total étudiants</p>
+              <h2 id="kpiStudents">--</h2>
+              <span>effectif global</span>
+            </div>
+            <div class="kpi-card">
+              <p>Total cours</p>
+              <h2 id="kpiCourses">--</h2>
+              <span>modules actifs</span>
+            </div>
+            <div class="kpi-card">
+              <p>Total notes</p>
+              <h2 id="kpiGrades">--</h2>
+              <span>enregistrements</span>
+            </div>
+            <div class="kpi-card highlight">
+              <p>Moyenne globale</p>
+              <h2 id="kpiAverage">--</h2>
+              <span>sur 20</span>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel__header">
+              <h3>Top 5 étudiants</h3>
+              <span class="muted">Classement global</span>
+            </div>
+            <div class="list" id="topStudents"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel__header">
+              <h3>Liste des inscrits</h3>
+              <span class="muted">Paiement scolarité</span>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Étudiant</th>
+                    <th>Paiement</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="overviewPaymentsBody">
+                  <tr>
+                    <td colspan="4">Aucune donnée</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel__header">
+              <h3>Activité récente</h3>
+              <span class="muted">Journal d’action</span>
+            </div>
+            <div class="timeline" id="log"></div>
+          </div>
+        </section>
+
+        <section class="view" data-view="students">
+          <div class="grid-2">
+            <div class="panel">
+              <div class="panel__header">
+                <h3>Nouveau student</h3>
+                <span class="muted">Ajouter un étudiant</span>
+              </div>
+              <form id="studentForm" class="form">
+                <input name="firstName" placeholder="Prénom" required />
+                <input name="lastName" placeholder="Nom" required />
+                <input name="email" placeholder="Email" type="email" required />
+                <select name="gender" required>
+                  <option value="">Sexe</option>
+                  <option value="FEMALE">Femme</option>
+                  <option value="MALE">Homme</option>
+                  <option value="OTHER">Autre</option>
+                </select>
+                <input name="nationality" placeholder="Nationalité" required />
+                <button class="btn" type="submit">Créer</button>
+              </form>
+            </div>
+
+            <div class="panel">
+              <div class="panel__header">
+                <h3>Liste des étudiants</h3>
+                <span class="muted">Toutes les fiches</span>
+              </div>
+              <div class="filters">
+                <input id="studentSearch" placeholder="Rechercher nom/email" />
+                <select id="studentGenderFilter">
+                  <option value="">Sexe</option>
+                  <option value="FEMALE">Femme</option>
+                  <option value="MALE">Homme</option>
+                  <option value="OTHER">Autre</option>
+                </select>
+                <input id="studentNationalityFilter" placeholder="Nationalité" />
+                <button class="btn btn--ghost" id="exportStudentsCsv">Exporter CSV</button>
+                <button class="btn btn--ghost" id="printStudents">Imprimer PDF</button>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>ID</th>
+                      <th>Nom</th>
+                      <th>Email</th>
+                      <th>Sexe</th>
+                      <th>Nationalité</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="studentsTableBody">
+                    <tr>
+                      <td colspan="6">Aucune donnée</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel__header">
+              <h3>Bulletin étudiant</h3>
+              <span class="muted">Notes par matière + moyenne globale</span>
+            </div>
+            <div class="filters">
+              <select id="bulletinStudent">
+                <option value="">Choisir un étudiant</option>
+              </select>
+              <div class="pill" id="bulletinAverage">Moyenne globale: --</div>
+              <button class="btn btn--ghost" id="exportBulletin">Exporter PDF</button>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Cours</th>
+                    <th>Notes</th>
+                    <th>Moyenne du cours</th>
+                  </tr>
+                </thead>
+                <tbody id="bulletinBody">
+                  <tr>
+                    <td colspan="3">Aucune donnée</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section class="view" data-view="courses">
+          <div class="grid-2">
+            <div class="panel">
+              <div class="panel__header">
+                <h3>Nouveau cours</h3>
+                <span class="muted">Créer un module</span>
+              </div>
+              <form id="courseForm" class="form">
+                <input name="name" placeholder="Nom du cours" required />
+                <input name="code" placeholder="Code" required />
+                <button class="btn" type="submit">Créer</button>
+              </form>
+
+              <div class="panel__header">
+                <h3>Ajouter une note</h3>
+                <span class="muted">Étudiant + cours</span>
+              </div>
+              <form id="gradeForm" class="form">
+                <select name="studentId" id="gradeStudentSelect" required>
+                  <option value="">Étudiant</option>
+                </select>
+                <select name="courseId" id="gradeCourseSelect" required>
+                  <option value="">Cours de l’étudiant</option>
+                </select>
+                <input name="value" placeholder="Note (0-20)" type="number" step="0.1" min="0" max="20" required />
+                <button class="btn btn--ghost" type="submit">Ajouter</button>
+              </form>
+
+            </div>
+
+            <div class="panel">
+              <div class="panel__header">
+                <h3>Tableau cours + étudiants</h3>
+                <span class="muted">Récapitulatif global</span>
+              </div>
+              <div class="filters">
+                <select id="courseTableFilter">
+                  <option value="">Tous les cours</option>
+                </select>
+                <select id="courseStudentFilter">
+                  <option value="">Tous les étudiants</option>
+                </select>
+                <button class="btn btn--ghost" id="exportCoursesCsv">Exporter CSV</button>
+                <button class="btn btn--ghost" id="printCourses">Imprimer PDF</button>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Cours</th>
+                      <th>Étudiant</th>
+                      <th>Note du cours</th>
+                      <th>Moyenne globale</th>
+                    </tr>
+                  </thead>
+                  <tbody id="coursesStudentsTable">
+                    <tr>
+                      <td colspan="4">Aucune donnée</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        
+
+        <section class="view" data-view="rankings">
+          <div class="panel">
+            <div class="panel__header">
+              <h3>Classement général</h3>
+              <span class="muted">Moyenne globale par étudiant</span>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Rang</th>
+                    <th>Étudiant</th>
+                    <th>Moyenne</th>
+                  </tr>
+                </thead>
+                <tbody id="rankingsBody">
+                  <tr>
+                    <td colspan="3">Aucune donnée</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section class="view" data-view="stats">
+          <div class="grid-2">
+            <div class="panel">
+              <div class="panel__header">
+                <h3>Répartition filles/garçons</h3>
+                <span class="muted">Diagramme à secteur</span>
+              </div>
+              <canvas id="genderChart" height="220"></canvas>
+              <div class="legend" id="genderLegend"></div>
+            </div>
+            <div class="panel">
+              <div class="panel__header">
+                <h3>Tendance des notes</h3>
+                <span class="muted">Courbe des dernières notes</span>
+              </div>
+              <canvas id="gradesTrend" height="220"></canvas>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel__header">
+              <h3>Moyenne par cours</h3>
+              <span class="muted">Comparaison des modules</span>
+            </div>
+            <canvas id="courseChart" height="260"></canvas>
+            <div class="legend legend--rows" id="courseLegend"></div>
+          </div>
+          <div class="panel">
+            <div class="panel__header">
+              <h3>Paiement scolarité</h3>
+              <span class="muted">Répartition 20% / 30% / 55%</span>
+            </div>
+            <canvas id="paymentChart" height="240"></canvas>
+            <div class="legend" id="paymentLegend"></div>
+          </div>
+        </section>
+
+        <section class="view" data-view="registration">
+          <div class="panel">
+            <div class="panel__header">
+              <h3>Inscription</h3>
+              <span class="muted">Créer un étudiant et l’inscrire à un cours</span>
+            </div>
+            <form id="registrationForm" class="form form--wide form--compact">
+              <input name="firstName" placeholder="Prénom" required />
+              <input name="lastName" placeholder="Nom" required />
+              <input name="email" placeholder="Email" type="email" required />
+              <select name="gender" required>
+                <option value="">Sexe</option>
+                <option value="FEMALE">Femme</option>
+                <option value="MALE">Homme</option>
+                <option value="OTHER">Autre</option>
+              </select>
+                            <input name="nationality" placeholder="Nationalité" required />
+              <select name="paymentRate" required>
+                <option value="">Paiement scolarité</option>
+                <option value="20">20%</option>
+                <option value="30">30%</option>
+                <option value="55">55%</option>
+              </select>
+              <div class="multiselect" id="courseMulti">
+                <button type="button" class="multiselect__toggle" id="courseToggle">Choisir des cours</button>
+                <div class="multiselect__tags" id="courseTags"></div>
+                <div class="multiselect__list" id="courseOptions"></div>
+              </div>
+              <select name="courseId" id="registrationCourse" multiple required class="visually-hidden">
+                <option value="">Cours</option>
+              </select>
+              <button class="btn" type="submit">Inscrire</button>
+            </form>
+          </div>
+
+          <div class="panel">
+            <div class="panel__header">
+              <h3>Liste des inscrits</h3>
+              <span class="muted">Mise à jour en temps réel</span>
+            </div>
+            <div class="filters">
+              <select id="enrollmentCourseFilter">
+                <option value="">Tous les cours</option>
+              </select>
+              <select id="enrollmentGenderFilter">
+                <option value="">Tous les sexes</option>
+                <option value="FEMALE">Femme</option>
+                <option value="MALE">Homme</option>
+                <option value="OTHER">Autre</option>
+              </select>
+              <select id="enrollmentPaymentFilter">
+                <option value="">Tous paiements</option>
+                <option value="20">20%</option>
+                <option value="30">30%</option>
+                <option value="55">55%</option>
+              </select>
+              <button class="btn btn--ghost" id="exportEnrollmentsCsv">Exporter CSV</button>
+              <button class="btn btn--ghost" id="printEnrollments">Imprimer PDF</button>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Étudiant</th>
+                    <th>Sexe</th>
+                    <th>Nationalité</th>
+                    <th>Paiement</th>
+                    <th>Cours</th>
+                    <th>Date</th>
+                  </tr>
+                </thead>
+                <tbody id="enrollmentsTableBody">
+                  <tr>
+                    <td colspan="7">Aucune donnée</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <div class="modal" id="editModal">
+      <div class="modal-card">
+        <h2 id="editTitle">Modifier</h2>
+        <form id="editForm" class="form">
+          <div id="editFields"></div>
+          <div class="modal-actions">
+            <button class="btn btn--ghost" type="button" id="cancelEdit">Annuler</button>
+            <button class="btn" type="submit">Enregistrer</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <script src="app.js"></script>
+  </body>
+</html>
+
+
+
+
+
+
+
+
